@@ -3,6 +3,8 @@ import "@fontsource-variable/noto-sans-sinhala/wght.css";
 import "@fontsource/caveat/latin-600.css";
 import "lenis/dist/lenis.css";
 import "./style.css";
+import "./pathway.css";
+import { MediumProvider, MediumSwitch } from "./Medium";
 import {
   lazy,
   Suspense,
@@ -39,6 +41,7 @@ import { games, menu, meta } from "./data";
 import { read, save, Settings, useSettings } from "./settings";
 import { silence } from "./sound";
 import { useEffects } from "./Visuals";
+const Edexcel = lazy(() => import("./Edexcel"));
 const Games = lazy(() => import("./Games"));
 function Brand() {
   return (
@@ -84,7 +87,9 @@ function Header({ safe }: { safe: boolean }) {
           aria-label="Main"
           id="main-links"
           className={open ? "mobile-nav" : ""}
-          onClick={() => show(false)}
+          onClick={(event) => {
+            if ((event.target as Element).closest("a")) show(false);
+          }}
         >
           {entries.map(([path, label]) => (
             <NavLink
@@ -97,6 +102,7 @@ function Header({ safe }: { safe: boolean }) {
               {label}
             </NavLink>
           ))}
+          {!safe && <MediumSwitch compact />}
           {open && !safe && <Link to="/parents">Parents & Privacy</Link>}
         </nav>
         <div className="tools">
@@ -192,52 +198,55 @@ function App() {
         },
       }}
     >
-      <a className="skip" href="#content">
-        Skip to content
-      </a>
-      {!secret && <Header key={"header" + path} safe={safe} />}
-      <main id="content" tabIndex={-1} key={path}>
-        <Suspense
-          fallback={
-            <div className="space page center" role="status">
-              Loading…
+      <MediumProvider path={path}>
+        <a className="skip" href="#content">
+          Skip to content
+        </a>
+        {!secret && <Header key={"header" + path} safe={safe} />}
+        <main id="content" tabIndex={-1} key={path}>
+          <Suspense
+            fallback={
+              <div className="space page center" role="status">
+                Loading…
+              </div>
+            }
+          >
+            <Routes>
+              <Route index element={<Home />} />
+              <Route path="/classes" element={<Classes />} />
+              <Route path="/edexcel" element={<Edexcel />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/journey" element={<Journey />} />
+              <Route path="/join" element={<Join />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/faq" element={<FAQ />} />
+              <Route path="/parents" element={<Privacy />} />
+              <Route path="/for-poornima" element={<Gift />} />
+              <Route path="/play" element={<Games />} />
+              <Route path="/letters/:id?" element={<Games />} />
+              <Route path="/brain-lab/:id?" element={<Games />} />
+              <Route path="*" element={<Lost />} />
+            </Routes>
+          </Suspense>
+        </main>
+        {!secret && (
+          <footer>
+            <div className="wrap">
+              <Brand />
+              <div className="flex flex-wrap gap-6">
+                {!safe && (
+                  <>
+                    <Link to="/about">Teacher</Link>
+                    <Link to="/faq">FAQ</Link>
+                    <Link to="/contact">Contact</Link>
+                  </>
+                )}
+                <Link to="/parents">Parents & Privacy</Link>
+              </div>
             </div>
-          }
-        >
-          <Routes>
-            <Route index element={<Home />} />
-            <Route path="/classes" element={<Classes />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/journey" element={<Journey />} />
-            <Route path="/join" element={<Join />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/faq" element={<FAQ />} />
-            <Route path="/parents" element={<Privacy />} />
-            <Route path="/for-poornima" element={<Gift />} />
-            <Route path="/play" element={<Games />} />
-            <Route path="/letters/:id?" element={<Games />} />
-            <Route path="/brain-lab/:id?" element={<Games />} />
-            <Route path="*" element={<Lost />} />
-          </Routes>
-        </Suspense>
-      </main>
-      {!secret && (
-        <footer>
-          <div className="wrap">
-            <Brand />
-            <div className="flex flex-wrap gap-6">
-              {!safe && (
-                <>
-                  <Link to="/about">Teacher</Link>
-                  <Link to="/faq">FAQ</Link>
-                  <Link to="/contact">Contact</Link>
-                </>
-              )}
-              <Link to="/parents">Parents & Privacy</Link>
-            </div>
-          </div>
-        </footer>
-      )}
+          </footer>
+        )}
+      </MediumProvider>
     </Settings.Provider>
   );
 }

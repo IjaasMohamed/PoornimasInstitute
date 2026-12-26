@@ -1,5 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,13 +23,29 @@ import {
   AudioLines,
   Check,
   ArrowRight,
+  Atom,
+  Pi,
 } from "lucide-react";
-import { letters, graphemes, shuffle, wordGames as words, paths } from "./data";
+import {
+  letters,
+  graphemes,
+  shuffle,
+  wordGames as words,
+  paths,
+  topicStarts,
+} from "./data";
 import { labs, levels, makeQuestion, slide, scramble, solved } from "./quiz";
 import { read, save, useSettings } from "./settings";
 import { speak, silence, bubble } from "./sound";
 import { Trace, Restart } from "./Trace";
 
+import { stages, ranges } from "./Medium";
+const ChallengeRound = lazy(() => import("./ChallengeRound"));
+const challengePaths = ["science", "maths"];
+const workshops = [
+  ["Label the cell", "Build the circuit", "Matter"],
+  ["Match the formula", "Number & algebra", "Geometry & data"],
+];
 const icons = ["🎈", "✏️", "🃏", "🌟", "🧩", "🌀", "🪷", "🚀", "🪐", "🔭"];
 const hints = [
   "Tap the balloon with the same letter.",
@@ -424,16 +452,34 @@ export default function Games() {
   const id = useParams().id?.toLowerCase();
   const isSI = pathname.startsWith("/letters");
   const lobby = pathname === "/play";
+  const track = !isSI ? challengePaths.indexOf(id || "") : -1;
+  const special = track !== -1;
+  const [search, setSearch] = useSearchParams();
+  const initialLevel = special && search.get("stage") === "1" ? 1 : 0;
   const start = isSI ? 0 : 5;
   const game = paths.indexOf(id || "") - start;
   const { calm, mute, toggleMute } = useSettings();
   const [wins, setWins] = useState(() =>
     Math.max(0, parseInt(read("petals") || "0") || 0),
   );
-  const [level, choose] = useState(0);
+  const [level, choose] = useState(initialLevel);
   const [focusCard, focus] = useState(-1);
   const roundKey = (i: number) => id + "." + i;
-  const [round, go] = useState(() => resume(roundKey(0)));
+  const topic = search.get("topic") || "";
+  const fromTopic = special && Object.hasOwn(topicStarts, topic);
+  const [round, go] = useState(() =>
+    fromTopic
+      ? topicStarts[topic][initialLevel]
+      : resume(roundKey(initialLevel)),
+  );
+  useEffect(() => {
+    // Consume the topic once. A later refresh resumes the child's saved round.
+    if (fromTopic)
+      setSearch(
+        { stage: String(initialLevel) },
+        { replace: true, preventScrollReset: true },
+      );
+  }, [fromTopic, initialLevel, setSearch]);
   const [attempt, again] = useState(0);
   const [message, feedback] = useState("");
   const locked = useRef(false);
@@ -469,13 +515,17 @@ export default function Games() {
   }
   const base = isSI ? "/letters" : "/brain-lab";
   const titles = isSI ? words : labs;
-  const title = lobby
-    ? "Choose your world"
-    : id
-      ? titles[game]
-      : isSI
-        ? "අකුරු ලෝකය"
-        : "Brain Lab";
+  const title = special
+    ? track === 0
+      ? "Science challenges"
+      : "Maths challenges"
+    : lobby
+      ? "Choose your world"
+      : id
+        ? titles[game]
+        : isSI
+          ? "අකුරු ලෝකය"
+          : "Brain Lab";
   const props = {
     game,
     win,
@@ -486,7 +536,7 @@ export default function Games() {
       if (!locked.current) feedback("try");
     },
   };
-  if (id && (game < 0 || game > 4))
+  if (!special && id && (game < 0 || game > 4))
     return (
       <section className="space center page">
         <h1>Lost in orbit</h1>
@@ -506,7 +556,7 @@ export default function Games() {
           <Bloom wins={wins} />
           <button
             className="chip"
-            aria-label={mute ? "Turn sound on" : "Mute"}
+            aria-label={mute ? "Muted. Turn sound on" : "Sound on. Mute"}
             aria-pressed={!mute}
             onClick={toggleMute}
           >
@@ -552,6 +602,28 @@ export default function Games() {
                 </Link>
               ))}
             </div>
+            {!isSI && (
+              <section className="labs-extra">
+                <h2>English Medium · Edexcel</h2>
+                <p>Choose your subject, then try either stage.</p>
+                <div className="lab-links">
+                  {["Science", "Maths"].map((subject, i) => (
+                    <Link key={subject} to={base + "/" + challengePaths[i]}>
+                      {i ? <Pi aria-hidden /> : <Atom aria-hidden />}
+                      <span>
+                        <strong>{subject}</strong>
+                        <small>
+                          {i
+                            ? "Match the formula, solve equations and explore shapes."
+                            : "Label a cell, build a circuit and explore matter."}
+                        </small>
+                      </span>
+                      <ChevronRight />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
             {isSI && (
               <>
                 <h2 className="center">Picture dictionary</h2>
@@ -579,22 +651,49 @@ export default function Games() {
           <>
             {!isSI && (
               <div className="levels">
-                {levels.map((l, i) => (
+                {(special ? stages : levels).map((l, i) => (
                   <button
                     aria-pressed={i === level}
                     key={l}
                     onClick={() => {
                       choose(i);
+                      if (special)
+                        setSearch(
+                          { stage: String(i) },
+                          { replace: true, preventScrollReset: true },
+                        );
                       go(resume(roundKey(i)));
                       reset();
                     }}
                   >
                     {l}
+                    {special && <small>{ranges[i]}</small>}
                   </button>
                 ))}
               </div>
             )}
-            <div className="board">
+            <div className={"board" + (special ? " challenge-board" : "")}>
+              {special && (
+                <div
+                  className="workshops"
+                  role="group"
+                  aria-label="Challenge topic"
+                >
+                  {workshops[track].map((name, i) => (
+                    <button
+                      type="button"
+                      key={name}
+                      aria-pressed={Math.floor((round % 24) / 8) === i}
+                      onClick={() => {
+                        go(i * 8);
+                        reset();
+                      }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="flex justify-between items-center">
                 <Restart reset={() => reset()} />
                 <span className="counter">
@@ -607,7 +706,19 @@ export default function Games() {
                 </button>
               </div>
               <div key={[id, level, attempt].join(".")} className="round">
-                {isSI ? <Letters {...props} /> : <Brain {...props} />}
+                {special ? (
+                  <Suspense fallback={<p role="status">Loading challenge…</p>}>
+                    <ChallengeRound
+                      {...props}
+                      clearMiss={() => feedback("")}
+                      index={track}
+                    />
+                  </Suspense>
+                ) : isSI ? (
+                  <Letters {...props} />
+                ) : (
+                  <Brain {...props} />
+                )}
               </div>
               <div
                 role="status"

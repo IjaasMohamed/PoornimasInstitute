@@ -1,3 +1,4 @@
+import { mediumFlow, challengeFlow } from "./medium.mjs";
 import { preview } from "vite";
 import { chromium } from "playwright";
 import { strict as assert } from "node:assert";
@@ -42,6 +43,9 @@ const pages = [
   "/for-poornima",
   ...letters,
   ...labs,
+  "/edexcel",
+  "/brain-lab/science",
+  "/brain-lab/maths",
 ];
 mkdirSync("qa", { recursive: true });
 const snap = async (p, name, fullPage = false) =>
@@ -155,7 +159,10 @@ async function inspect(p, slug) {
     assert.equal(await p.locator(".dictionary button").count(), 24);
   if (slug === "/faq") {
     for (const s of await p.locator("summary").all()) await s.click();
-    assert.equal(await p.locator("details[open]").count(), 7);
+    const english =
+      (await p.locator("main .medium-toggle").getAttribute("data-english")) ===
+      "true";
+    assert.equal(await p.locator("details[open]").count(), english ? 9 : 7);
     await fits(p, slug);
   }
   if (slug === "/contact") {
@@ -188,7 +195,13 @@ async function flow(p) {
   assert.equal(await p.locator("main").count(), 1);
   assert.deepEqual(
     await p.locator("select").evaluateAll((nodes) => nodes.map((n) => n.value)),
-    ["11", "English Medium (Edexcel syllabus)", "Mathematics", "Individual"],
+    [
+      "11",
+      "English Medium (Edexcel syllabus)",
+      "Mathematics",
+      "Individual",
+      "",
+    ],
   );
   await p.fill("[name=student]", "Sample & Co");
   await p.fill("[name=phone]", "123");
@@ -438,6 +451,8 @@ try {
       await flow(p);
       await play(p);
     }
+    await mediumFlow(p, visit, fits);
+    await challengeFlow(p, visit, fits);
     await p.close();
   }
   await fallback();

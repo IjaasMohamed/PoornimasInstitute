@@ -2,12 +2,12 @@
   "name": "poornimas-institute",
   "version": "1.0.0",
   "scripts": {
-    "test": "tsx tests/questions.ts",
+    "test": "tsx tests/questions.ts && tsx tests/challenges.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "share": "node tests/share.mjs",
-    "e2e": "node tests/browser.mjs",
+    "e2e": "tsx tests/browser.mjs",
     "a11y": "node tests/a11y.mjs",
     "check": "npm test && npm run build && npm run e2e && npm run a11y"
   },

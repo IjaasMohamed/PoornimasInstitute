@@ -32,6 +32,7 @@ export const menu = [
   ["/", "Home"],
   ["/about", "Teacher"],
   ["/classes", "Classes"],
+  ["/edexcel", "Edexcel"],
   ["/journey", "Journey"],
   ["/play", "Play"],
   ["/faq", "FAQ"],
@@ -40,6 +41,9 @@ export const menu = [
 export const meta: Record<string, string> = {
   ...Object.fromEntries(menu),
   "/about": "About Teacher Poornima",
+  "/edexcel": "English Medium · Edexcel",
+  "/brain-lab/science": "Science challenges",
+  "/brain-lab/maths": "Maths challenges",
   "/journey": "Learning Journey",
   "/letters": "අකුරු ලෝකය",
   "/brain-lab": "Brain Lab",
@@ -47,6 +51,15 @@ export const meta: Record<string, string> = {
   "/join": "Join 2027",
   "/for-poornima": "For Poornima",
   "/": "Science & Mathematics",
+};
+// Entry points in the original 24-round sets for the public subject cards.
+export const topicStarts: Record<string, [number, number]> = {
+  biology: [0, 0],
+  chemistry: [16, 16],
+  physics: [8, 8],
+  number: [8, 8],
+  algebra: [12, 16],
+  geometry: [17, 17],
 };
 export const wordGames = [
   "Letter Balloons",

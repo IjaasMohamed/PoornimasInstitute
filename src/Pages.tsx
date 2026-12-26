@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -38,6 +38,8 @@ import {
 } from "./data";
 import { LilyScene, Stars, Intro, Reveal, Stardust } from "./Visuals";
 import { save, useSettings } from "./settings";
+import { MediumSwitch, Doorways, useMedium, stages } from "./Medium";
+import { studyPlan, schoolRoutes, selectedGrade } from "./studyPlan";
 export function JoinLink({
   query = "",
   label = "Join 2027",
@@ -46,10 +48,18 @@ export function JoinLink({
   label?: string;
 }) {
   const { calm } = useSettings();
+  const { english } = useMedium();
+  const { pathname, search } = useLocation();
+  const defaultQuery =
+    pathname === "/edexcel"
+      ? "?medium=1&grade=" + selectedGrade(new URLSearchParams(search))
+      : english
+        ? "?medium=1"
+        : "";
   return (
     <Link
       viewTransition={!calm}
-      to={"/join" + query}
+      to={"/join" + (query || defaultQuery)}
       className="primary magnetic"
     >
       {label} <ArrowUpRight size={19} />
@@ -70,7 +80,7 @@ export function Message({ label = "Message us" }: { label?: string }) {
     </a>
   );
 }
-function Eyebrow({ children }: { children: ReactNode }) {
+export function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <div
       className="eyebrow"
@@ -162,11 +172,9 @@ export function Home() {
               <span>Mathematics</span>
             </h1>
             <p className="grades">
-              <GraduationCap /> Grades 6–11 <i />{" "}
-              <span lang="si">සිංහල මාධ්‍ය</span>{" "}
-              <span className="amp">&amp;</span> English Medium
+              <GraduationCap /> Grades 6–11 <i /> Group &amp; individual classes
             </p>
-            <p className="syllabus">Edexcel syllabus for English Medium</p>
+            <Doorways />
             <div className="actions">
               <JoinLink label="Join a class" />
               <Link
@@ -338,9 +346,10 @@ function Selector({
 const choice = (v: string | null, max: number) =>
   Math.max(0, Math.min(max, Number.isInteger(Number(v)) ? Number(v) : 0));
 export function Classes() {
+  const { english } = useMedium();
+  const m = Number(english);
   const [search] = useSearchParams();
   const [s, subject] = useState(choice(search.get("subject"), 1)),
-    [m, medium] = useState(0),
     [g, grade] = useState(choice(search.get("grade"), 5)),
     [f, format] = useState(0);
   return (
@@ -364,12 +373,10 @@ export function Classes() {
               </button>
             ))}
           </div>
-          <Selector
-            label="Medium"
-            value={m}
-            options={media}
-            onChange={medium}
-          />
+          <fieldset>
+            <legend>Medium</legend>
+            <MediumSwitch />
+          </fieldset>
           <Selector
             label="Grade"
             value={g}
@@ -391,6 +398,25 @@ export function Classes() {
               Grade {grades[g]} · {formats[f]}
             </strong>
             <p>{media[m]}</p>
+            {english ? (
+              <>
+                <Link
+                  className="stage-link"
+                  to={"/edexcel?stage=" + (g < 3 ? 0 : 1) + "&grade=" + g}
+                >
+                  {stages[g < 3 ? 0 : 1]} <ArrowRight size={17} />
+                </Link>
+                <div className="example-focus">
+                  <b>
+                    {g > 2 && s ? "Mathematics A" : "Sample topic"} ·{" "}
+                    {studyPlan[g][s ? "maths" : "science"][0]}
+                  </b>
+                  <p>{studyPlan[g][s ? "maths" : "science"][1]}</p>
+                </div>
+              </>
+            ) : (
+              <p lang="si">{papers}</p>
+            )}
           </Reveal>
           <p>
             <BookOpen size={20} /> Theory classes
@@ -410,7 +436,7 @@ export function Classes() {
     </Page>
   );
 }
-function Fees() {
+export function Fees() {
   return (
     <div className="fee">
       <b>Fees & timetable</b>
@@ -419,6 +445,7 @@ function Fees() {
   );
 }
 export function Journey() {
+  const { english } = useMedium();
   const [current, select] = useState(0);
   return (
     <section className="space journey">
@@ -426,6 +453,7 @@ export function Journey() {
         <Eyebrow>Learning journey</Eyebrow>
         <h1>Follow your star</h1>
         <p>Pick a grade to explore your next class.</p>
+        <MediumSwitch />
         <div className="path">
           <svg
             className="small-path"
@@ -465,13 +493,34 @@ export function Journey() {
           ))}
         </div>
         <div className="grade-card glass">
-          <Reveal key={current}>
+          <Reveal key={current + Number(english) * 6}>
             <h2>Grade {grades[current]}</h2>
+            {english ? (
+              <Link
+                className="stage-link"
+                to={
+                  "/edexcel?stage=" +
+                  (current < 3 ? 0 : 1) +
+                  "&grade=" +
+                  current
+                }
+              >
+                Edexcel · {stages[current < 3 ? 0 : 1]} <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <p lang="si">{media[0]}</p>
+            )}
+            {english && (
+              <p>
+                Try {studyPlan[current].science[0]} and{" "}
+                {studyPlan[current].maths[0]} in Grade {grades[current]}.
+              </p>
+            )}
             <p>Science & Mathematics · Theory and daily paper discussion</p>
           </Reveal>
           <JoinLink
             label={"Join Grade " + grades[current]}
-            query={"?grade=" + current}
+            query={"?grade=" + current + "&medium=" + Number(english)}
           />
           <Link className="secondary" to={"/classes?grade=" + current}>
             Class options <ArrowRight />
@@ -486,10 +535,46 @@ function clean(s: FormDataEntryValue | null) {
     .trim()
     .replace(/[\r\n]+/g, " ");
 }
+function SchoolOptions({ subject }: { subject: number }) {
+  return (
+    <fieldset className="school-options">
+      <legend>School exam details (optional)</legend>
+      <p>
+        Choose what your child studies at school. You can leave ‘Not sure yet’
+        selected and bring their textbook to class.
+      </p>
+      {schoolRoutes.map(({ name, label, options }, index) =>
+        subject === index || subject === 2 ? (
+          <label key={name}>
+            {label}
+            <select name={name} defaultValue="">
+              <option value="">Not sure yet</option>
+              {options.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+        ) : null,
+      )}
+    </fieldset>
+  );
+}
 export function Join() {
+  const { english } = useMedium();
   const [search] = useSearchParams();
+  const [choices, setChoices] = useState(() => ({
+    grade: choice(search.get("grade"), grades.length - 1),
+    medium: Number(english),
+    subject: choice(search.get("subject"), subjects.length - 1),
+    format: choice(search.get("format"), formats.length - 1),
+  }));
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(false);
+    setError("");
+    setChoices((previous) => ({ ...previous, medium: Number(english) }));
+  }, [english]);
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -508,6 +593,9 @@ export function Join() {
       "Student: " + name,
       ...["Grade", "Medium", "Subject", "Class type"].map(
         (f) => f + ": " + clean(data.get(f)),
+      ),
+      ...schoolRoutes.flatMap(({ name }) =>
+        data.get(name) ? [name + ": " + clean(data.get(name))] : [],
       ),
       "Parent’s phone: " + number,
       "Please share the fees and timetable.",
@@ -552,23 +640,32 @@ export function Join() {
               placeholder="Student’s name"
             />
           </label>
-          <div className="grid sm:grid-cols-2 gap-5">
+          <div className="grid form-choices gap-5">
             {fields.map(([label, items, key]) => (
               <label key={label}>
                 {label}
                 <select
                   name={label}
-                  defaultValue={
-                    items[choice(search.get(key), items.length - 1)]
-                  }
+                  value={items[choices[key]]}
+                  onChange={(event) => {
+                    const index = event.currentTarget.selectedIndex;
+                    setChoices((previous) => ({ ...previous, [key]: index }));
+                  }}
                 >
                   {items.map((item) => (
-                    <option key={item}>{item}</option>
+                    <option key={item} value={item}>
+                      {key === "medium" && item === media[1]
+                        ? "English · Edexcel"
+                        : item}
+                    </option>
                   ))}
                 </select>
               </label>
             ))}
           </div>
+          {choices.medium === 1 && choices.grade >= 3 && (
+            <SchoolOptions subject={choices.subject} />
+          )}
           <label>
             Parent’s phone
             <input
@@ -634,18 +731,50 @@ const faqs = [
   ["What are the fees and timetable?", ""],
 ];
 export function FAQ() {
+  const { english } = useMedium();
+  const questions = english
+    ? [
+        [
+          "Which Edexcel stage is right for my grade?",
+          "Poornima’s classes follow Pearson Edexcel iLowerSecondary for Grades 6–8 and International GCSE for Grades 9–11.",
+        ],
+        [
+          "Which subjects can I study in English?",
+          "Science and Mathematics. Explore Biology, Chemistry and Physics in Science.",
+        ],
+        [
+          "Does my child need to choose a Science route to start?",
+          "No. For International GCSE we start with topics common to Double Award and separate Biology, Chemistry and Physics. In the linear course, these are the Paper 1 topics. For separate sciences, use the school’s subject specification to guide further Paper 2 practice.",
+        ],
+        [
+          "Which Mathematics course and tier should I choose?",
+          "Our starting point is International GCSE Mathematics A. We begin with skills shared by Foundation and Higher. If your school has set a tier, select it on the join form. If you’re unsure, choose ‘Not sure yet’ and bring the current textbook or topic list.",
+        ],
+        ...faqs.slice(2),
+      ]
+    : faqs;
   return (
     <Page title="Frequently asked questions" label="For families">
       <div className="faq">
-        {faqs.map(([q, a]) => (
-          <details key={q}>
-            <summary>
-              {q}
-              <ChevronDown />
-            </summary>
-            {a ? <p>{a}</p> : <Message />}
-          </details>
-        ))}
+        <MediumSwitch />
+        <div className="medium-faq" key={Number(english)}>
+          {english ? (
+            <Link className="stage-link" to="/edexcel">
+              Explore English Medium · Edexcel <ArrowRight size={18} />
+            </Link>
+          ) : (
+            <p lang="si">{media[0]}</p>
+          )}
+          {questions.map(([q, a]) => (
+            <details key={q}>
+              <summary>
+                {q}
+                <ChevronDown />
+              </summary>
+              {a ? <p>{a}</p> : <Message />}
+            </details>
+          ))}
+        </div>
         <JoinLink />
       </div>
     </Page>
@@ -695,11 +824,10 @@ export function Privacy() {
         </p>
         <h2>What stays here</h2>
         <p>
-          This browser keeps your petal count, the next round of each game and
-          sound and motion preferences. Every eight petals earn a Full Bloom
-          badge. They do not sync across devices. Clearing browser storage
-          removes them. If storage is blocked, progress may reset when you
-          leave.
+          This browser saves game progress and your preferences for class
+          medium, sound and motion. They stay on this device. Every eight petals
+          earn a Full Bloom badge. Clearing browser storage removes them. If
+          storage is blocked, progress may reset when you leave.
         </p>
         <button
           className="quiet"

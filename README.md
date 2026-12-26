@@ -1,6 +1,6 @@
 # Poornima's Institute
 
-A static, mobile-first website for Teacher Poornima Abeedeera. The class pages, gift and ten browser games run without a server application, account or database.
+A static, mobile-first website for Teacher Poornima Abeedeera. The class pages, gift and ten original games and two additional challenge collections run without a server application, account or database.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. For the optimized website, run
+Open the local address printed by Vite. For the optimised website, run
 
 ```sh
 npm run build
@@ -36,19 +36,29 @@ Other static hosts need an index.html fallback for unknown application paths. Th
 ## Add Poornima's voice
 
 - Record one short clip per letter with her permission. Say the letter and then the matching word clearly. Recordings in the public folder will be downloadable by visitors.
-- Follow [the numbered Sinhala list](SINHALA.md). Save each clip in **public/audio** as **01.mp3** through **24.mp3**. A partial set works. WAV, M4A and OGG are also recognized where the browser supports decoding. Keep a single lowercase extension per number.
+- Follow [the numbered Sinhala list](SINHALA.md). Save each clip in **public/audio** as **01.mp3** through **24.mp3**. A partial set works. WAV, M4A and OGG are also recognised where the browser supports decoding. Keep a single lowercase extension per number.
 - Restart Vite or rebuild and redeploy. A build-time manifest prevents requests for absent clips. Open the Sinhala games, turn sound on and tap the picture dictionary cards to check each entry.
-- The default is muted. The listening button enables sound for a word. Teacher clips use Web Audio. Missing or unreadable clips fall back to a locally installed Sinhala speech voice when available. The pictures, letter cues and feedback remain usable in silence. Brain Lab uses a short synthesized bubble sound on a win when unmuted. There is no microphone, external voice service or recorded teacher audio in the package.
+- The default is muted. The listening button enables sound for a word. Teacher clips use Web Audio. Missing or unreadable clips fall back to a locally installed Sinhala speech voice when available. The pictures, letter cues and feedback remain usable in silence. Brain Lab uses a short synthesised bubble sound on a win when unmuted. There is no microphone, external voice service or recorded teacher audio in the package.
 
 ## Families and game progress
 
 The parent form validates six fields, accepts a Sri Lankan phone number with 0 or +94 and opens a WhatsApp draft. The parent sends the message manually. No form data is written to storage or submitted to an institute backend. WhatsApp receives the information in its link and the destination may appear in browser history. The call and map links are on adult-facing pages.
 
-All ten games can be reached from `/play`. Children can grow their own lily without signing up. Eight petals give a Full Bloom badge. A badge count, petal display and next rounds are derived from device-local progress. The keys are `pi.petals`, `pi.rounds`, `pi.mute` and `pi.calm`. Parents & Privacy can clear game progress separately from preferences. When storage is blocked, a child can still play. Players on the same device and browser profile share the progress.
+The original games and English Medium challenges can be reached from `/play`. Children can grow their own lily without signing up. Eight petals give a Full Bloom badge. A badge count, petal display and next rounds are derived from device-local progress. The keys are `pi.petals`, `pi.rounds`, `pi.mute`, `pi.calm` and `pi.medium`. Parents & Privacy can clear game progress separately from preferences. When storage is blocked, a child can still play. Players on the same device and browser profile share the progress.
 
 - **Sinhala games** use 24 picture cards. Trace with touch, mouse or keyboard. Flip and Match has picture hints. Build the Word uses Intl.Segmenter and a combining-mark fallback.
 - **Brain Lab** has three levels. Each of the four quiz games has 24 questions per level. Sliding Lily is a separate puzzle with 2×2, 3×3 and 4×4 boards. Its hint retraces legal moves.
 - **Calm mode** respects system reduced motion. The opening can also be skipped with Escape, Tab, scrolling or the skip button. On weaker devices and without WebGL, the site uses the illustrated blue lily. The optional interactive flower is code-split and only requested near the scene. The 60 fps target depends on the device.
+
+## English Medium
+
+The two home entrances lead to Sinhala class selection or the new Edexcel pathway at `/edexcel`. The navigation, Classes, Journey and FAQ share the class medium preference. It is saved only on this browser. Enrolment form entries are never persisted. An explicit medium in a class link takes precedence on arrival. Parents can still edit the form before preparing the WhatsApp draft.
+
+The English Medium section uses iLowerSecondary for Grades 6–8 and International GCSE for Grades 9–11. Its stage and subject controls lead to practice in Brain Lab. `/brain-lab/science` and `/brain-lab/maths` each have two sets of 24 original challenges. Both use the existing privacy controls, rewards, sound settings and game navigation.
+
+The grade picker opens six sample lessons. The International GCSE starting points are the linear Science topics shared by separate sciences and Double Award, and Mathematics A skills shared by both tiers. The school’s current chapter takes priority. Families in Grades 9–11 can optionally add school exam details to their English Medium WhatsApp draft. Leaving these blank is fine. The website does not store them.
+
+See [teaching notes and Pearson references](CURRICULUM.md) for the grade plan, local context and first-lesson guidance.
 
 ## Verify
 
@@ -56,10 +66,10 @@ Use a local installation of Google Chrome or install the Playwright browser with
 
 | Command | Coverage |
 | --- | --- |
-| npm test | All 24 words and combining marks, independent answers for 288 questions and 300 reversible board shuffles |
+| npm test | All 24 words and combining marks, independent answers for 288 original quiz rounds, 96 additional English Medium questions and 300 reversible board shuffles |
 | npm run build | Strict TypeScript checks and Vite production build |
-| npm run e2e | Playwright previews at 360 and 1440 px, game wins at every level, blocked storage, navigation, simulated WhatsApp handoff, local progress, gift and WebGL |
-| npm run a11y | Automated axe WCAG 2.1 A and AA checks for the initial state of all 23 routes |
+| npm run e2e | Playwright previews at 360 and 1440 px, both media, six grade plans, school route selections, all 96 challenge rounds at both widths, game wins at every level, blocked storage, navigation, simulated WhatsApp handoff, local progress, gift and WebGL |
+| npm run a11y | Automated axe WCAG 2.1 A and AA checks for all 26 routes and selected variants at 360 and 1440 px |
 
 The browser scripts run against the built dist folder. Run the build first when using them separately. They use a local preview server, intercept the WhatsApp handoff and never send messages. Chrome may emit an upstream THREE.Clock deprecation warning from the React Three Fiber renderer. Physical-device testing of real voice availability, actual WhatsApp behaviour, screen readers and frame rates remains appropriate before a broad release. Automated checks alone cannot certify accessibility.
 
@@ -67,6 +77,7 @@ The browser scripts run against the built dist folder. Run the build first when 
 
 - `src/data.ts` holds the facts, route titles and picture list. `src/Pages.tsx` holds the public page layouts and form. The registration form passes only the class selections in internal links. Grade values in those links are indices from 0 to 5.
 - `src/Games.tsx`, `src/Trace.tsx`, `src/quiz.ts` and `src/sound.ts` cover the games, tracing, question generation and audio.
+- `src/Medium.tsx` handles the shared preference. `src/Edexcel.tsx` contains the pathway. `src/studyPlan.ts` holds grade examples, lesson steps and school route options. `src/ChallengeRound.tsx` renders the exercises in `src/challenges.ts`. The added styles are in `src/pathway.css`.
 - `src/Flower.tsx` and `src/Visuals.tsx` control the 3D lily, particles and motion. `src/style.css` contains the responsive design with Tailwind.
 - The portrait at `public/poornima.png` is an unchanged copy of the supplied corrected portrait. `public/teacher.webp` is its lossless web version. [Artwork notes](ARTWORK.md) identify the assets. Font notices are in `public/licenses`.
 - To refresh `public/share.jpg` after design changes, run `npm run build`, `npm run share`, then `npm run build` again. This renders the social card from the website in a local browser.

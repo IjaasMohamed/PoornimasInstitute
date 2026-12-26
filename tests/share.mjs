@@ -23,7 +23,7 @@ try {
 .hero-grid{height:630px}.hero{padding:0}
 .hero h1{font-size:82px;margin:24px 0 30px}
 .notice{font-size:19px}
-.hero-copy{padding:92px 0 0}
+.hero .hero-copy{padding:105px 0 0}.doorways{width:470px}.door{min-height:64px;padding:9px 13px;font-size:14px}.door svg{display:none}
 .portrait{height:93%;width:46%}
 .lake-lily{bottom:5%;left:42%}
 .grades{font-size:19px}.syllabus{font-size:18px}
