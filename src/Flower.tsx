@@ -10,7 +10,13 @@ import {
   Group,
   MathUtils,
 } from "three";
-type Props = { active: boolean; gift: boolean; onReady: () => void };
+import { touchDevice } from "./settings";
+type Props = {
+  active: boolean;
+  gift: boolean;
+  onReady: () => void;
+  onLost: () => void;
+};
 function petal() {
   const geo = new BufferGeometry(),
     v: number[] = [],
@@ -102,7 +108,12 @@ export default function Flower(props: Props) {
   return (
     <Canvas
       camera={{ position: [0, 3.85, 5.45], fov: 42 }}
-      dpr={[1, 1.35]}
+      dpr={touchDevice() ? 1 : [1, 1.35]}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener("webglcontextlost", props.onLost, {
+          once: true,
+        });
+      }}
       gl={{ alpha: true, antialias: false, powerPreference: "low-power" }}
       frameloop={props.active ? "always" : "never"}
     >
@@ -111,7 +122,7 @@ export default function Flower(props: Props) {
       <pointLight position={[0, 0.62, 0]} color="#aeaaff" intensity={0.8} />
       <Petals {...props} />
       <Sparkles
-        count={60}
+        count={touchDevice() ? 22 : 60}
         size={2}
         scale={[4, 2, 3]}
         color="#96fbff"

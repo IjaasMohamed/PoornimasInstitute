@@ -37,6 +37,7 @@ import {
 import { labs, levels, makeQuestion, slide, scramble, solved } from "./quiz";
 import { read, save, useSettings } from "./settings";
 import { speak, silence, bubble } from "./sound";
+import { MoveTile } from "./MoveTile";
 import { Trace, Restart } from "./Trace";
 
 import { stages, ranges } from "./Medium";
@@ -52,7 +53,7 @@ const hints = [
   "Draw over the letter. Keyboard players can hold Space.",
   "Match each letter to its picture. Tap a picture above the cards for a hint.",
   "Catch the star with the same letter.",
-  "Tap the pieces to spell the word.",
+  "Tap the pieces or drag them to the spaces to spell the word.",
 ];
 type Card = (typeof letters)[number];
 type PlayProps = {
@@ -82,7 +83,7 @@ function Picture({ card }: { card: Card }) {
         style={{
           width: w / 2.8 + "%",
           height: (y[row + 1] - y[row]) / 2.8 + "%",
-          backgroundImage: "url(/pictures.webp)",
+          backgroundImage: "var(--picture-sheet)",
           backgroundSize:
             153600 / w + "% " + 102400 / (y[row + 1] - y[row]) + "%",
           backgroundPosition:
@@ -162,7 +163,7 @@ function Match({
           );
         })}
       </div>
-      <div className="memory">
+      <div className="memory" lang="si">
         {deck.map(({ c, pic }, i) => {
           const open = peek === c.i || turned.includes(i) || pairs.includes(i);
           return (
@@ -214,16 +215,19 @@ function Order({
   }
   return (
     <>
-      <div className="slots" aria-live="polite">
+      <div className="slots" lang={planets ? "en" : "si"} aria-live="polite">
         {answers.map((_, i) => (
           <b key={i}>{choices[used[i]] ?? "·"}</b>
         ))}
       </div>
-      <div className={"options " + (planets ? "planets" : "")}>
+      <div
+        lang={planets ? "en" : "si"}
+        className={"options movable " + (planets ? "planets" : "")}
+      >
         {choices.map((c, i) => (
-          <button key={i} onClick={() => take(i)} disabled={used.includes(i)}>
+          <MoveTile key={i} play={() => take(i)} disabled={used.includes(i)}>
             {c}
-          </button>
+          </MoveTile>
         ))}
       </div>
     </>
@@ -304,6 +308,12 @@ function Slide({ level, done, win }: PlayProps) {
   const [{ board, history }, update] = useState(() => scramble(level));
   const [hint, show] = useState(false);
   const n = level + 2;
+  const gap = board.indexOf(n * n - 1);
+  function direction(i: number) {
+    const x = (gap % n) - (i % n),
+      y = Math.floor(gap / n) - Math.floor(i / n);
+    return Math.abs(x) + Math.abs(y) === 1 ? { x, y } : { x: 0, y: 0 };
+  }
   function move(tile: number) {
     const next = slide(board, tile);
     if (next === board) return;
@@ -318,7 +328,7 @@ function Slide({ level, done, win }: PlayProps) {
   return (
     <>
       <p className="instruction">
-        Tap a piece beside the gap to rebuild the lily.
+        Tap or slide a piece beside the gap to rebuild the lily.
       </p>
       <div className="slide-wrap">
         <div
@@ -326,11 +336,12 @@ function Slide({ level, done, win }: PlayProps) {
           style={{ gridTemplateColumns: "repeat(" + n + ",1fr)" }}
         >
           {board.map((tile, i) => (
-            <button
+            <MoveTile
+              step={direction(i)}
               aria-label={"Tile " + (tile + 1)}
               className={hint && i === history.at(-1) ? "hint" : ""}
               key={tile}
-              onClick={() => move(i)}
+              play={() => move(i)}
               disabled={done || tile === n * n - 1}
               style={{
                 backgroundSize: n * 100 + "% " + n * 100 + "%",
@@ -343,11 +354,16 @@ function Slide({ level, done, win }: PlayProps) {
               }}
             >
               <small>{tile + 1}</small>
-            </button>
+            </MoveTile>
           ))}
         </div>
         <div>
-          <img width="94" height="94" src="/puzzle.webp" alt="Complete lily" />{" "}
+          <img
+            width="94"
+            height="94"
+            src="/sizes/puzzle-480.webp"
+            alt="Complete lily"
+          />{" "}
           <button className="chip" disabled={done} onClick={() => show(true)}>
             <Lightbulb size={17} /> Hint
           </button>
@@ -576,7 +592,7 @@ export default function Games() {
               </b>
             </Link>
             <Link to="/brain-lab">
-              <img src="/lily.webp" alt="" />
+              <img src="/sizes/lily-360.webp" width="225" height="150" alt="" />
               <h2>Brain Lab</h2>
               <p>Patterns, numbers and puzzles</p>
               <b>
@@ -666,7 +682,14 @@ export default function Games() {
                       reset();
                     }}
                   >
-                    {l}
+                    {special
+                      ? l
+                      : l.split(" ").map((part, j) => (
+                          <span key={part} className="level-word">
+                            {j > 0 ? " " : ""}
+                            {part}
+                          </span>
+                        ))}
                     {special && <small>{ranges[i]}</small>}
                   </button>
                 ))}
@@ -707,7 +730,13 @@ export default function Games() {
               </div>
               <div key={[id, level, attempt].join(".")} className="round">
                 {special ? (
-                  <Suspense fallback={<p role="status">Loading challenge…</p>}>
+                  <Suspense
+                    fallback={
+                      <p className="task-loading" role="status">
+                        Loading challenge…
+                      </p>
+                    }
+                  >
                     <ChallengeRound
                       {...props}
                       clearMiss={() => feedback("")}

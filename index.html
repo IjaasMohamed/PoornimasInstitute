@@ -2,7 +2,17 @@
 <html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1.0,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/sizes/lake-960.webp"
+      media="(width &lt; 901px)"
+      fetchpriority="high"
+    />
     <title>Poornima's Institute | Science & Mathematics</title>
     <meta name="theme-color" content="#080e29" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -36,7 +46,16 @@
       Siyathra, Angunakolapelessa. Enable JavaScript to explore the classes and
       games.</noscript
     >
-    <div id="root"></div>
+    <div id="root">
+      <div
+        class="startup space"
+        role="status"
+        aria-label="Loading Poornima’s Institute"
+      >
+        <img src="/favicon.svg" alt="" width="62" height="58" />
+        <strong>Poornima’s Institute</strong>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

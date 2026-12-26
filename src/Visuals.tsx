@@ -7,8 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { motion } from "motion/react";
-import { lowPower, useSettings } from "./settings";
+
+import { lowPower, touchDevice, useSettings } from "./settings";
 const Flower = lazy(() => import("./Flower"));
 class SafeScene extends Component<
   { children: ReactNode; onFail: () => void },
@@ -27,16 +27,45 @@ class SafeScene extends Component<
 }
 export function Reveal({ children }: { children: ReactNode }) {
   const { calm } = useSettings();
-  return (
-    <motion.div
-      initial={calm ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.46 }}
-      viewport={{ once: true }}
-    >
-      {children}
-    </motion.div>
-  );
+  const node = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = node.current;
+    if (!el || calm || !window.IntersectionObserver) return;
+    let cancelled = false;
+    let stop = () => {};
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      if (touchDevice() || lowPower()) {
+        el.classList.add("revealing");
+        return;
+      }
+      void import("motion/mini")
+        .then(({ animate }) => {
+          if (cancelled) return;
+          const controls = animate(
+            el,
+            {
+              opacity: [0, 1],
+              transform: ["translateY(16px)", "translateY(0)"],
+            },
+            { duration: 0.46 },
+          );
+          stop = () => controls.cancel();
+        })
+        .catch(() => {
+          /* Content is already visible without motion. */
+        });
+    });
+    observer.observe(el);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      stop();
+      el.classList.remove("revealing");
+    };
+  }, [calm]);
+  return <div ref={node}>{children}</div>;
 }
 export function LilyScene({ gift = false }: { gift?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -56,7 +85,13 @@ export function LilyScene({ gift = false }: { gift?: boolean }) {
         "WebGL2RenderingContext" in window
       ) {
         const c = document.createElement("canvas"),
-          gl = c.getContext("webgl2");
+          gl = (() => {
+            try {
+              return c.getContext("webgl2");
+            } catch {
+              return null;
+            }
+          })();
         if (gl) {
           gl.getExtension("WEBGL_lose_context")?.loseContext();
           start(true);
@@ -75,11 +110,22 @@ export function LilyScene({ gift = false }: { gift?: boolean }) {
       role="img"
       aria-label="A blue water lily opening in starlight"
     >
-      <img alt="" src="/lily.webp" />
+      <img
+        alt=""
+        src={gift || active ? "/sizes/lily-640.webp" : "/sizes/lily-360.webp"}
+        width="720"
+        height="480"
+        loading={gift ? "eager" : "lazy"}
+      />
       {enable && !calm && (
         <SafeScene onFail={() => ready(false)}>
           <Suspense fallback={null}>
-            <Flower active={active} gift={gift} onReady={() => ready(true)} />
+            <Flower
+              active={active}
+              gift={gift}
+              onReady={() => ready(true)}
+              onLost={() => ready(false)}
+            />
           </Suspense>
         </SafeScene>
       )}
@@ -92,7 +138,7 @@ export function Stars({ name = false }: { name?: boolean }) {
   useEffect(() => {
     const canvas = ref.current!,
       ctx = canvas.getContext("2d")!;
-    const weak = lowPower();
+    const weak = lowPower() || touchDevice();
     const dots: number[][] = [];
     if (name) {
       const mask = document.createElement("canvas");
@@ -104,8 +150,8 @@ export function Stars({ name = false }: { name?: boolean }) {
       pen.textAlign = "center";
       pen.fillText("Poornima", 415, 132);
       const data = pen.getImageData(0, 0, 830, 176).data;
-      for (let y = 0; y < 176; y += 4)
-        for (let x = 0; x < 830; x += 4)
+      for (let y = 0; y < 176; y += weak ? 6 : 4)
+        for (let x = 0; x < 830; x += weak ? 6 : 4)
           if (data[(830 * y + x) * 4 + 3] > 70)
             dots.push([
               x + Math.random() * 3 - 1.5,
@@ -117,7 +163,7 @@ export function Stars({ name = false }: { name?: boolean }) {
       t0 = performance.now(),
       last = 0;
     const points = Array.from(
-      { length: name ? dots.length : weak ? 48 : 134 },
+      { length: name ? dots.length : weak ? 34 : 134 },
       (_, i) => [Math.random(), Math.random(), Math.random() * 5, i % 3],
     );
     function resize() {
@@ -215,17 +261,20 @@ export function Stardust() {
       ctx = el.getContext("2d")!;
     const w = (el.width = el.clientWidth),
       h = (el.height = el.clientHeight);
-    const points = Array.from({ length: lowPower() ? 90 : 460 }, () => {
-      const y = Math.random(),
-        x = 0.47 + (Math.random() - 0.5) * (0.33 + 0.56 * y);
-      return [
-        x,
-        y,
-        Math.random() * 6.28,
-        Math.random() * 0.36,
-        Math.random() * 1.45 + 0.7,
-      ];
-    });
+    const points = Array.from(
+      { length: lowPower() ? 50 : touchDevice() ? 105 : 460 },
+      () => {
+        const y = Math.random(),
+          x = 0.47 + (Math.random() - 0.5) * (0.33 + 0.56 * y);
+        return [
+          x,
+          y,
+          Math.random() * 6.28,
+          Math.random() * 0.36,
+          Math.random() * 1.45 + 0.7,
+        ];
+      },
+    );
     let id = 0,
       first = 0;
     function draw(now: number) {
@@ -252,7 +301,7 @@ export function Stardust() {
     }
     const timer = setTimeout(() => {
       id = requestAnimationFrame(draw);
-    }, 1930);
+    }, 780);
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(id);
@@ -264,7 +313,7 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
   const end = useRef(onEnd);
   end.current = onEnd;
   useEffect(() => {
-    const timer = setTimeout(() => end.current(), 3100);
+    const timer = setTimeout(() => end.current(), 1550);
     const skip = (e: KeyboardEvent) => {
       if (e.key === "Escape" || e.key === "Tab") end.current();
     };
@@ -280,7 +329,7 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
   return (
     <div className="intro">
       <div className="seed" />
-      <img src="/lily.webp" alt="" />
+      <img src="/sizes/lily-360.webp" width="720" height="480" alt="" />
       <b>Poornima Abeedeera</b>
       <button onClick={onEnd}>Skip intro →</button>
     </div>
@@ -291,7 +340,9 @@ export function useEffects(calm: boolean, path: string) {
     if (calm) return;
     let destroy: () => void = () => {},
       gone = false;
-    if (!lowPower() && window.matchMedia("(pointer:fine)").matches) {
+    const pointerFX =
+      !touchDevice() && matchMedia("(pointer:fine) and (hover:hover)").matches;
+    if (!lowPower() && pointerFX) {
       void import("lenis").then(({ default: Lenis }) => {
         if (gone) return;
         const scroll = new Lenis({
@@ -313,6 +364,7 @@ export function useEffects(calm: boolean, path: string) {
       .forEach((el) => pause.observe(el));
     let last = 0;
     function pointer(e: PointerEvent) {
+      if (e.pointerType !== "mouse") return;
       const target = (e.target as Element).closest<HTMLElement>(
         ".tilt,.magnetic",
       );
@@ -340,7 +392,13 @@ export function useEffects(calm: boolean, path: string) {
       burst(e, false);
     }
     function burst(e: PointerEvent, ripple = true) {
-      if ((e.target as Element).closest("input,select,canvas")) return;
+      if (
+        (e.target as Element).closest(
+          "input,select,canvas,.board,.mobile-nav",
+        ) ||
+        lowPower()
+      )
+        return;
       const dot = document.createElement("i");
       dot.className = ripple ? "ripple" : "trail";
       dot.style.left = e.clientX + "px";
@@ -358,25 +416,27 @@ export function useEffects(calm: boolean, path: string) {
       ).onfinish = () => dot.remove();
     }
     let revert = () => {};
-    void import("gsap").then(({ gsap }) => {
-      if (gone) return;
-      const group = gsap.context(() => {
-        if (document.querySelector(".notice,.top h1"))
-          gsap.from(
-            ".notice, .hero-copy h1, .hero-copy p, .hero-copy .actions, .top h1, .top p",
-            {
-              duration: 0.65,
-              y: 14,
-              opacity: 0,
-              stagger: 0.07,
-              ease: "power3.out",
-              clearProps: "all",
-            },
-          );
+    if (pointerFX && !lowPower())
+      void import("gsap").then(({ gsap }) => {
+        if (gone) return;
+        const group = gsap.context(() => {
+          if (document.querySelector(".notice,.top h1"))
+            gsap.from(
+              ".notice, .hero-copy h1, .hero-copy p, .hero-copy .actions, .top h1, .top p",
+              {
+                duration: 0.65,
+                y: 14,
+                opacity: 0,
+                stagger: 0.07,
+                ease: "power3.out",
+                clearProps: "all",
+              },
+            );
+        });
+        revert = () => group.revert();
       });
-      revert = () => group.revert();
-    });
-    window.addEventListener("pointermove", pointer, { passive: true });
+    if (pointerFX)
+      window.addEventListener("pointermove", pointer, { passive: true });
     window.addEventListener("pointerdown", burst, { passive: true });
     return () => {
       gone = true;

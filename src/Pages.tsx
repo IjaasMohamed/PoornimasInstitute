@@ -122,7 +122,11 @@ function Page({
 export function TeacherImage() {
   return (
     <picture>
-      <source srcSet="/teacher.webp" type="image/webp" />
+      <source
+        type="image/webp"
+        srcSet="/sizes/teacher-400.webp 400w, /sizes/teacher-640.webp 640w, /sizes/teacher-900.webp 900w, /sizes/teacher-1200.webp 1200w, /teacher.webp 2000w"
+        sizes="(min-width: 1240px) 555px, (min-width: 741px) 44vw, min(82vw, 380px)"
+      />
       <img
         className="teacher"
         fetchPriority="high"
@@ -172,7 +176,8 @@ export function Home() {
               <span>Mathematics</span>
             </h1>
             <p className="grades">
-              <GraduationCap /> Grades 6–11 <i /> Group &amp; individual classes
+              <GraduationCap /> <span>Grades 6–11</span> <i />{" "}
+              <span>Group &amp; individual classes</span>
             </p>
             <Doorways />
             <div className="actions">
@@ -196,7 +201,7 @@ export function Home() {
             </div>
           </div>
           <div className="lake-lily">
-            <img src="/lily.webp" width="720" height="480" alt="" />
+            <img src="/sizes/lily-360.webp" width="720" height="480" alt="" />
           </div>
           <Stars />
         </div>
@@ -559,7 +564,54 @@ function SchoolOptions({ subject }: { subject: number }) {
     </fieldset>
   );
 }
+function useKeyboardSpace() {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const form = document.querySelector<HTMLElement>(".joinform");
+    if (!viewport || !form) return;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const field = document.activeElement;
+        const typing =
+          field instanceof HTMLInputElement && form.contains(field);
+        const inset = typing
+          ? Math.max(
+              0,
+              window.innerHeight - viewport.height - viewport.offsetTop,
+            )
+          : 0;
+        form.style.setProperty("--keyboard", inset + "px");
+        if (typing) {
+          const top = viewport.offsetTop + 32;
+          const bottom = viewport.offsetTop + viewport.height - 84;
+          const rect = field.getBoundingClientRect();
+          if (rect.top < top || rect.bottom > bottom)
+            window.scrollBy({
+              top:
+                rect.top -
+                Math.max(viewport.offsetTop, (top + bottom - rect.height) / 2),
+              behavior: "instant",
+            });
+        }
+      });
+    };
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    form.addEventListener("focusin", update);
+    form.addEventListener("focusout", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      form.removeEventListener("focusin", update);
+      form.removeEventListener("focusout", update);
+    };
+  }, []);
+}
 export function Join() {
+  useKeyboardSpace();
   const { english } = useMedium();
   const [search] = useSearchParams();
   const [choices, setChoices] = useState(() => ({
@@ -636,6 +688,17 @@ export function Join() {
               required
               maxLength={80}
               name="student"
+              inputMode="text"
+              autoCapitalize="words"
+              enterKeyHint="next"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.currentTarget.form
+                    ?.querySelector<HTMLSelectElement>("[name=Grade]")
+                    ?.focus();
+                }
+              }}
               autoComplete="off"
               placeholder="Student’s name"
             />
@@ -672,6 +735,7 @@ export function Join() {
               required
               type="tel"
               inputMode="tel"
+              enterKeyHint="send"
               maxLength={22}
               autoComplete="off"
               name="phone"
@@ -679,9 +743,11 @@ export function Join() {
             />
           </label>
           {error && <p role="alert">{error}</p>}
-          <button className="primary" type="submit">
-            Continue to WhatsApp <Send size={18} />
-          </button>
+          <div className="form-submit">
+            <button className="primary" type="submit">
+              Continue to WhatsApp <Send size={18} />
+            </button>
+          </div>
           {ready && (
             <p role="status">
               Send the draft in WhatsApp to complete your enquiry. If it didn’t

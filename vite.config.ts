@@ -14,7 +14,21 @@ export default defineConfig({
     tailwindcss(),
     {
       name: "institute-assets",
-      transformIndexHtml(html) {
+      transformIndexHtml(html, ctx) {
+        // The app shares one small stylesheet. Put it in the initial response
+        // to remove a blocking request on cold mobile visits.
+        if (ctx.bundle) {
+          const bundle = ctx.bundle;
+          html = html.replace(
+            /<link rel="stylesheet"[^>]*href="\/([^"]+)"[^>]*>/g,
+            (tag, key) => {
+              const css = bundle[key];
+              return css?.type === "asset" && typeof css.source === "string"
+                ? "<style>" + css.source + "</style>"
+                : tag;
+            },
+          );
+        }
         return html.replaceAll(
           "__SITE__",
           origin ? new URL(origin).origin : "",

@@ -25,3 +25,5 @@ export const lowPower = () =>
   (navigator as Navigator & { deviceMemory?: number }).deviceMemory! <= 4 ||
   !!(navigator as Navigator & { connection?: { saveData?: boolean } })
     .connection?.saveData;
+export const touchDevice = () =>
+  navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches;

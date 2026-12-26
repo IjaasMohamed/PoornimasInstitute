@@ -57,6 +57,32 @@ function Header({ safe }: { safe: boolean }) {
   const [open, show] = useState(false);
   const { calm, toggleCalm } = useSettings();
   const button = useRef<HTMLButtonElement>(null);
+  function dismiss() {
+    show(false);
+    requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
+  }
+  useLayoutEffect(() => {
+    if (!open) return;
+    const wide = matchMedia("(min-width: 1141px)");
+    const resize = () => {
+      if (wide.matches) show(false);
+    };
+    wide.addEventListener("change", resize);
+    const background = document.querySelectorAll<HTMLElement>(
+      "#content,footer,.mast .brand,.mast .tools,.skip",
+    );
+    background.forEach((el) => {
+      el.inert = true;
+    });
+    document.documentElement.classList.add("menu-open");
+    return () => {
+      document.documentElement.classList.remove("menu-open");
+      background.forEach((el) => {
+        el.inert = false;
+      });
+      wide.removeEventListener("change", resize);
+    };
+  }, [open]);
   useEffect(() => {
     if (open)
       document
@@ -64,8 +90,7 @@ function Header({ safe }: { safe: boolean }) {
         ?.focus({ preventScroll: true });
     const close = (e: KeyboardEvent) => {
       if (open && e.key === "Escape") {
-        show(false);
-        button.current?.focus();
+        dismiss();
       }
     };
     document.addEventListener("keydown", close);
@@ -83,10 +108,27 @@ function Header({ safe }: { safe: boolean }) {
     <header className="mast">
       <div className="wrap">
         <Brand />
+        {open && <div className="menu-shade" aria-hidden onClick={dismiss} />}
         <nav
           aria-label="Main"
           id="main-links"
           className={open ? "mobile-nav" : ""}
+          onKeyDown={(event) => {
+            if (!open || event.key !== "Tab") return;
+            const controls =
+              event.currentTarget.querySelectorAll<HTMLElement>(
+                "a,button:enabled",
+              );
+            const first = controls[0],
+              last = controls[controls.length - 1];
+            if (
+              (event.shiftKey && event.target === first) ||
+              (!event.shiftKey && event.target === last)
+            ) {
+              event.preventDefault();
+              (event.shiftKey ? last : first).focus();
+            }
+          }}
           onClick={(event) => {
             if ((event.target as Element).closest("a")) show(false);
           }}
@@ -103,7 +145,16 @@ function Header({ safe }: { safe: boolean }) {
             </NavLink>
           ))}
           {!safe && <MediumSwitch compact />}
-          {open && !safe && <Link to="/parents">Parents & Privacy</Link>}
+          {open && !safe && (
+            <Link className="nav-parents" to="/parents">
+              Parents & Privacy
+            </Link>
+          )}
+          {open && (
+            <button type="button" className="nav-dismiss" onClick={dismiss}>
+              <X aria-hidden size={18} /> Close menu
+            </button>
+          )}
         </nav>
         <div className="tools">
           <button
@@ -206,7 +257,7 @@ function App() {
         <main id="content" tabIndex={-1} key={path}>
           <Suspense
             fallback={
-              <div className="space page center" role="status">
+              <div className="space page center route-loading" role="status">
                 Loading…
               </div>
             }

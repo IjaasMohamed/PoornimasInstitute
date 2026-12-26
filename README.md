@@ -69,17 +69,21 @@ Use a local installation of Google Chrome or install the Playwright browser with
 | npm test | All 24 words and combining marks, independent answers for 288 original quiz rounds, 96 additional English Medium questions and 300 reversible board shuffles |
 | npm run build | Strict TypeScript checks and Vite production build |
 | npm run e2e | Playwright previews at 360 and 1440 px, both media, six grade plans, school route selections, all 96 challenge rounds at both widths, game wins at every level, blocked storage, navigation, simulated WhatsApp handoff, local progress, gift and WebGL |
+| npm run touch | Chrome touch input at five portrait sizes and one phone landscape size, including drag and tracing, keyboard-height viewport changes, Sinhala draft decoding and WebGL fallback |
 | npm run a11y | Automated axe WCAG 2.1 A and AA checks for all 26 routes and selected variants at 360 and 1440 px |
+
+Run `npm run audit:mobile` separately after a production build to save the 224 full-page and menu captures and a JSON layout report under `qa/audit/after/`. This includes the private gift page. Keep the audit folder out of deployment. The matrix uses 320 × 640, 360 × 800, 390 × 844, 412 × 915, 768 × 1024, 844 × 390 and 1440 × 900 CSS pixels. It checks rendered text boundaries, document width, interactive rectangles, tap targets and reading sizes. Still captures use reduced motion. The separate browser suite runs animation, game and WebGL checks.
 
 The browser scripts run against the built dist folder. Run the build first when using them separately. They use a local preview server, intercept the WhatsApp handoff and never send messages. Chrome may emit an upstream THREE.Clock deprecation warning from the React Three Fiber renderer. Physical-device testing of real voice availability, actual WhatsApp behaviour, screen readers and frame rates remains appropriate before a broad release. Automated checks alone cannot certify accessibility.
 
 ## Maintain
 
 - `src/data.ts` holds the facts, route titles and picture list. `src/Pages.tsx` holds the public page layouts and form. The registration form passes only the class selections in internal links. Grade values in those links are indices from 0 to 5.
-- `src/Games.tsx`, `src/Trace.tsx`, `src/quiz.ts` and `src/sound.ts` cover the games, tracing, question generation and audio.
+- `src/Games.tsx`, `src/MoveTile.tsx`, `src/Trace.tsx`, `src/quiz.ts` and `src/sound.ts` cover the games, tracing, question generation and audio.
 - `src/Medium.tsx` handles the shared preference. `src/Edexcel.tsx` contains the pathway. `src/studyPlan.ts` holds grade examples, lesson steps and school route options. `src/ChallengeRound.tsx` renders the exercises in `src/challenges.ts`. The added styles are in `src/pathway.css`.
 - `src/Flower.tsx` and `src/Visuals.tsx` control the 3D lily, particles and motion. `src/style.css` contains the responsive design with Tailwind.
 - The portrait at `public/poornima.png` is an unchanged copy of the supplied corrected portrait. `public/teacher.webp` is its lossless web version. [Artwork notes](ARTWORK.md) identify the assets. Font notices are in `public/licenses`.
+- The full-resolution masters are preserved. `node tests/responsive-images.mjs` regenerates the smaller WebP sizes under `public/sizes` using Sharp. Keep these files in the source ZIP for development and hosting. The responsive styles start on small phones and expand at minimum widths.
 - To refresh `public/share.jpg` after design changes, run `npm run build`, `npm run share`, then `npm run build` again. This renders the social card from the website in a local browser.
 
 Built with React, TypeScript, Vite, Tailwind CSS, React Router, Motion, GSAP, Lenis, React Three Fiber, drei, postprocessing, canvas-confetti and Web Audio. The dependency lockfile pins the tested versions. No tracking service, paid API, advertising, messaging widget or Pearson branding is included.

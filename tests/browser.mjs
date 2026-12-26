@@ -126,6 +126,8 @@ async function inspect(p, slug) {
   assert.equal(await p.locator('a[href="/for-poornima"]').count(), 0);
   assert.equal(
     await p.locator("img").evaluateAll(async (imgs) => {
+      for (const image of imgs)
+        if (image.loading === "lazy") image.loading = "eager";
       await Promise.all(imgs.map((i) => i.decode()));
       return imgs.some((i) => !i.naturalWidth);
     }),

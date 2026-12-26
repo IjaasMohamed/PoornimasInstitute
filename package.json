@@ -9,7 +9,9 @@
     "share": "node tests/share.mjs",
     "e2e": "tsx tests/browser.mjs",
     "a11y": "node tests/a11y.mjs",
-    "check": "npm test && npm run build && npm run e2e && npm run a11y"
+    "touch": "node tests/touch.mjs",
+    "audit:mobile": "node tests/mobile.mjs",
+    "check": "npm test && npm run build && npm run e2e && npm run touch && npm run a11y"
   },
   "license": "UNLICENSED",
   "description": "Poornima's Institute, a bilingual classroom and children's science and maths observatory.",

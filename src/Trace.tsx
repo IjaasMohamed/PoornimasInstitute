@@ -99,7 +99,7 @@ export function Trace({
       }
     }
     function pointer(e: PointerEvent) {
-      if (!el.hasPointerCapture(e.pointerId)) return;
+      if (!e.isPrimary || !el.hasPointerCapture(e.pointerId)) return;
       const box = el.getBoundingClientRect();
       x = ((e.clientX - box.left) * 360) / box.width;
       y = ((e.clientY - box.top) * 360) / box.height;
@@ -110,9 +110,13 @@ export function Trace({
       prev = [x, y];
     }
     function down(e: PointerEvent) {
+      if (!e.isPrimary || e.button !== 0) return;
       el.setPointerCapture(e.pointerId);
       prev = null;
       pointer(e);
+    }
+    function release(e: PointerEvent) {
+      if (e.isPrimary) prev = null;
     }
     function key(e: KeyboardEvent) {
       if ((e.key !== " " && e.key !== "Enter") || !ready) return;
@@ -123,11 +127,13 @@ export function Trace({
     void start();
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", pointer);
+    el.addEventListener("lostpointercapture", release);
     el.addEventListener("keydown", key);
     return () => {
       disposed = true;
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", pointer);
+      el.removeEventListener("lostpointercapture", release);
       el.removeEventListener("keydown", key);
     };
   }, [letter]);
